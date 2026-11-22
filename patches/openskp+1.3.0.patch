@@ -1,5 +1,5 @@
 diff --git a/node_modules/openskp/dist/index.js b/node_modules/openskp/dist/index.js
-index 0cfe5b5..014dd08 100644
+index 0cfe5b5..c3553a2 100644
 --- a/node_modules/openskp/dist/index.js
 +++ b/node_modules/openskp/dist/index.js
 @@ -11318,7 +11318,11 @@ function edgeKey(a, b) {
@@ -46,7 +46,7 @@ index 0cfe5b5..014dd08 100644
      this.pushU32(1 + holes.length);
      const loopSlot = this.newOfKnownClass("CLoop", 1);
      this.preamble(0);
-@@ -12442,7 +12448,21 @@ var SkpBuilder = class {
+@@ -12442,7 +12448,22 @@ var SkpBuilder = class {
      this.newEntityCount = 0;
      this.faceCount = 0;
      this.data = loadScaffold();
@@ -55,9 +55,10 @@ index 0cfe5b5..014dd08 100644
 +    const d = this.data;
 +    this.pidState = { next: (d[PID_COUNTER_POS] | d[PID_COUNTER_POS + 1] << 8 | d[PID_COUNTER_POS + 2] << 16 | d[PID_COUNTER_POS + 3] << 24) + 1 };
 +    // asrbbt patch: 표시 단위를 Decimal · Millimeter · 소수 0자리로(스캐폴드 값은 Architectural · Inches · 4 라 SketchUp 에서 인치로 보인다).
++    // 면적·부피는 길이와 별개 항목이라 따라오지 않는다 → Square Meter · Cubic Meter(스캐폴드 값은 둘 다 0 = 인치. 소수 2자리는 그대로).
 +    // [키, 값(int32)의 자리, 값]. 자리는 SketchUp SDK 로 같은 v17 빈 파일을 두 설정으로 저장해 비교한 것. 키 글자(UTF-16)·타입 바이트(4)가
 +    // 그 자리 앞에 없으면 스캐폴드가 바뀐 것이므로 엉뚱한 바이트를 고치지 않고 던진다
-+    for (const [key, pos, value] of [["LengthPrecision", 2327, 0], ["LengthFormat", 2360, 0], ["LengthUnit", 2389, 2]]) {
++    for (const [key, pos, value] of [["LengthPrecision", 2327, 0], ["LengthFormat", 2360, 0], ["LengthUnit", 2389, 2], ["AreaUnit", 2689, 4], ["VolumeUnit", 2718, 4]]) {
 +      const keyPos = pos - 1 - key.length * 2;
 +      let ok = d[pos - 1] === 4;
 +      for (let i = 0; ok && i < key.length; i++) ok = d[keyPos + i * 2] === key.charCodeAt(i) && d[keyPos + i * 2 + 1] === 0;
@@ -69,7 +70,7 @@ index 0cfe5b5..014dd08 100644
    }
    addMaterial(name, rgba, opacity) {
      if (this.geometryWriter !== null) throw new SkpWriteError("addMaterial must be called before any addFace calls");
-@@ -12523,7 +12543,7 @@ var SkpBuilder = class {
+@@ -12523,7 +12544,7 @@ var SkpBuilder = class {
      if (this.layerWriter === null) {
        const materialShift = this.materialWriter.nextSlot - this.base;
        this.layerWriterStart = this.layerWriterBase + materialShift;
@@ -78,7 +79,7 @@ index 0cfe5b5..014dd08 100644
      }
      const slot = this.layerWriter.writeLayer(name, true, options.hidden ?? false, rgba);
      this.layersByName.set(name, slot);
-@@ -12579,7 +12599,7 @@ var SkpBuilder = class {
+@@ -12579,7 +12600,7 @@ var SkpBuilder = class {
      }
      if (this.definitionWriterInstance === null) {
        this.definitionWriterStart = this.scaffoldNextSlot + (this.materialWriter.nextSlot - this.base) + this.layerShift();
@@ -87,7 +88,7 @@ index 0cfe5b5..014dd08 100644
      }
      const [slot, countPatchPos] = this.definitionWriterInstance.writeDefinitionHeader(attributeDicts);
      this.definitionCount += 1;
-@@ -12746,7 +12766,8 @@ var SkpBuilder = class {
+@@ -12746,7 +12767,8 @@ var SkpBuilder = class {
      const materialShift = this.materialWriter.nextSlot - this.base;
      this.geometryWriter = new ArchiveWriter(
        this.scaffoldNextSlot + materialShift + this.layerShift() + this.definitionShift(),
@@ -97,7 +98,7 @@ index 0cfe5b5..014dd08 100644
      );
      for (const [comp, [translation, matrix3x3, mat, layer, attributeDicts, hidden]] of this.pendingGroups) {
        this.newEntityCount += this.geometryWriter.writeGroup(comp.slot, comp.name, translation, matrix3x3, mat, layer, attributeDicts, hidden);
-@@ -12942,13 +12963,9 @@ var SkpBuilder = class {
+@@ -12942,13 +12964,9 @@ var SkpBuilder = class {
          parts.push(part instanceof Uint8Array ? part : Uint8Array.from(part));
        }
      };
@@ -114,7 +115,7 @@ index 0cfe5b5..014dd08 100644
        prefix[ISO_CAMERA_PREFIX_OFFSET + i] = ISO_CAMERA_PREFIX_PATCH[i];
      }
 diff --git a/node_modules/openskp/dist/index.mjs b/node_modules/openskp/dist/index.mjs
-index 072a58c..8a8fe12 100644
+index 072a58c..7e3decb 100644
 --- a/node_modules/openskp/dist/index.mjs
 +++ b/node_modules/openskp/dist/index.mjs
 @@ -11248,7 +11248,11 @@ function edgeKey(a, b) {
@@ -161,7 +162,7 @@ index 072a58c..8a8fe12 100644
      this.pushU32(1 + holes.length);
      const loopSlot = this.newOfKnownClass("CLoop", 1);
      this.preamble(0);
-@@ -12372,7 +12378,21 @@ var SkpBuilder = class {
+@@ -12372,7 +12378,22 @@ var SkpBuilder = class {
      this.newEntityCount = 0;
      this.faceCount = 0;
      this.data = loadScaffold();
@@ -170,9 +171,10 @@ index 072a58c..8a8fe12 100644
 +    const d = this.data;
 +    this.pidState = { next: (d[PID_COUNTER_POS] | d[PID_COUNTER_POS + 1] << 8 | d[PID_COUNTER_POS + 2] << 16 | d[PID_COUNTER_POS + 3] << 24) + 1 };
 +    // asrbbt patch: 표시 단위를 Decimal · Millimeter · 소수 0자리로(스캐폴드 값은 Architectural · Inches · 4 라 SketchUp 에서 인치로 보인다).
++    // 면적·부피는 길이와 별개 항목이라 따라오지 않는다 → Square Meter · Cubic Meter(스캐폴드 값은 둘 다 0 = 인치. 소수 2자리는 그대로).
 +    // [키, 값(int32)의 자리, 값]. 자리는 SketchUp SDK 로 같은 v17 빈 파일을 두 설정으로 저장해 비교한 것. 키 글자(UTF-16)·타입 바이트(4)가
 +    // 그 자리 앞에 없으면 스캐폴드가 바뀐 것이므로 엉뚱한 바이트를 고치지 않고 던진다
-+    for (const [key, pos, value] of [["LengthPrecision", 2327, 0], ["LengthFormat", 2360, 0], ["LengthUnit", 2389, 2]]) {
++    for (const [key, pos, value] of [["LengthPrecision", 2327, 0], ["LengthFormat", 2360, 0], ["LengthUnit", 2389, 2], ["AreaUnit", 2689, 4], ["VolumeUnit", 2718, 4]]) {
 +      const keyPos = pos - 1 - key.length * 2;
 +      let ok = d[pos - 1] === 4;
 +      for (let i = 0; ok && i < key.length; i++) ok = d[keyPos + i * 2] === key.charCodeAt(i) && d[keyPos + i * 2 + 1] === 0;
@@ -184,7 +186,7 @@ index 072a58c..8a8fe12 100644
    }
    addMaterial(name, rgba, opacity) {
      if (this.geometryWriter !== null) throw new SkpWriteError("addMaterial must be called before any addFace calls");
-@@ -12453,7 +12473,7 @@ var SkpBuilder = class {
+@@ -12453,7 +12474,7 @@ var SkpBuilder = class {
      if (this.layerWriter === null) {
        const materialShift = this.materialWriter.nextSlot - this.base;
        this.layerWriterStart = this.layerWriterBase + materialShift;
@@ -193,7 +195,7 @@ index 072a58c..8a8fe12 100644
      }
      const slot = this.layerWriter.writeLayer(name, true, options.hidden ?? false, rgba);
      this.layersByName.set(name, slot);
-@@ -12509,7 +12529,7 @@ var SkpBuilder = class {
+@@ -12509,7 +12530,7 @@ var SkpBuilder = class {
      }
      if (this.definitionWriterInstance === null) {
        this.definitionWriterStart = this.scaffoldNextSlot + (this.materialWriter.nextSlot - this.base) + this.layerShift();
@@ -202,7 +204,7 @@ index 072a58c..8a8fe12 100644
      }
      const [slot, countPatchPos] = this.definitionWriterInstance.writeDefinitionHeader(attributeDicts);
      this.definitionCount += 1;
-@@ -12676,7 +12696,8 @@ var SkpBuilder = class {
+@@ -12676,7 +12697,8 @@ var SkpBuilder = class {
      const materialShift = this.materialWriter.nextSlot - this.base;
      this.geometryWriter = new ArchiveWriter(
        this.scaffoldNextSlot + materialShift + this.layerShift() + this.definitionShift(),
@@ -212,7 +214,7 @@ index 072a58c..8a8fe12 100644
      );
      for (const [comp, [translation, matrix3x3, mat, layer, attributeDicts, hidden]] of this.pendingGroups) {
        this.newEntityCount += this.geometryWriter.writeGroup(comp.slot, comp.name, translation, matrix3x3, mat, layer, attributeDicts, hidden);
-@@ -12872,13 +12893,9 @@ var SkpBuilder = class {
+@@ -12872,13 +12894,9 @@ var SkpBuilder = class {
          parts.push(part instanceof Uint8Array ? part : Uint8Array.from(part));
        }
      };
