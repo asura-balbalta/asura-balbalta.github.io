@@ -12,6 +12,7 @@ import { basemapAttribution, BasemapProvider, defaultBasemapProvider } from "./b
 import { CanvasDebug, TerrainViewCanvas } from "./components/TerrainViewCanvas"
 import type { ExportKind } from "./export/download"
 import { exportableLayers, runExport } from "./export/runExport"
+import { normalizeSkpUnits, SkpUnits } from "./export/skpUnits"
 import { INITIAL_LAYER_STATES, LAYER_DEFS, LayerId, LayerStates } from "./layers"
 import { applyMapTheme, initOlMap } from "./olmap"
 import { SquarePhase, SquareTool } from "./squareTool"
@@ -573,6 +574,12 @@ function App({
     const [terrainProgress, setTerrainProgress] = useState<Progress | null>(null)
     /** 만드는 중인 내보내기 형식과 진행률 */
     const [exporting, setExporting] = useState<{ kind: ExportKind; ratio?: number } | null>(null)
+    /** SKP 가 선언하는 표시 단위(길이·면적·부피). 내려받기 패널에서 고르고 브라우저에 기억한다 */
+    const [skpUnits, setSkpUnits] = useState<SkpUnits>(() => normalizeSkpUnits(readStored<unknown>("skpUnits", null)))
+    const changeSkpUnits = (units: SkpUnits) => {
+        setSkpUnits(units)
+        writeStored("skpUnits", units)
+    }
     /** 걸어 보기 중 조준점이 가리키는 건물(TargetHud 요약·조준경 반응)과 클릭으로 고정한 건물(TargetHud 8행). 강조는 렌더러가 직접 */
     const [lookedBuilding, setLookedBuilding] = useState<BuildingHit | null>(null)
     const [pinnedBuilding, setPinnedBuilding] = useState<BuildingHit | null>(null)
@@ -755,6 +762,7 @@ function App({
             step: stepInterval,
             onProgress: (ratio) => setExporting({ kind, ratio }),
             greenColors: paletteStore.palette.greenColors,
+            skpUnits,
         })
             .then(({ included, credits }) => {
                 const names = LAYER_DEFS.filter((d) => included.includes(d.id)).map((d) => d.label)
@@ -991,6 +999,8 @@ function App({
                         exporting={exporting}
                         onExport={startExport}
                         included={included}
+                        skpUnits={skpUnits}
+                        onSkpUnits={changeSkpUnits}
                         onAttribution={() => openAttribution()}
                     />
                 </Panel>

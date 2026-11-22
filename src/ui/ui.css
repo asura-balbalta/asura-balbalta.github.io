@@ -996,6 +996,34 @@ button.ui-statusbar-attribution:hover {
     color: var(--ui-text-secondary);
 }
 
+/* 행 오른쪽: (SKP 는 단위 버튼 +) 내려받기 버튼 또는 진행 막대 */
+.ui-export-actions {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+/* SKP 단위 선택 줄(행 아래로 펼침): 길이 · 면적 · 부피 */
+.ui-export-units {
+    display: flex;
+    gap: 8px;
+    padding: 2px 8px 8px 14px;
+}
+
+.ui-export-unit {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+    font-size: 11px;
+    color: var(--ui-text-secondary);
+}
+
+.ui-export-unit .fui-Select {
+    min-width: 0;
+}
+
 .ui-export-progress {
     display: flex;
     align-items: center;

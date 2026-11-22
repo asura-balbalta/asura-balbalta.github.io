@@ -20,6 +20,8 @@
  *   node scripts/export-check.mjs --compare <옛 폴더> <새 폴더>
  *   (녹지) node scripts/export-check.mjs --export <폴더>/green-off --bbox 14127729,4511702,14130234,4514248 --uncheck "녹지 (OSM)"
  *   (계단형, G12) 위 명령에 --stepped 를 더하면 설정 패널에서 보기 모드를 계단형으로 바꾼 뒤 내려받는다
+ *   (SKP 단위) --skp-units m,cm2,mm3 을 더하면 SKP 행의 단위 버튼으로 길이·면적·부피를 고른 뒤 내려받는다(id 는 src/export/skpUnits.ts.
+ *     파일이 선언하는 단위는 이 스크립트가 못 읽으므로 SketchUp SDK 나 SketchUp 으로 되읽는다)
  */
 import { mkdir, readFile, writeFile } from "node:fs/promises"
 import { createRequire } from "node:module"
@@ -30,7 +32,7 @@ const require = createRequire(import.meta.url)
 const KINDS = ["stl", "skp", "3dm", "glb"]
 
 const parseArgs = (argv) => {
-    const args = { mode: null, dirs: [], bbox: null, base: "http://localhost:3000", timeout: 240000, uncheck: [], stepped: false }
+    const args = { mode: null, dirs: [], bbox: null, base: "http://localhost:3000", timeout: 240000, uncheck: [], stepped: false, skpUnits: null }
     for (let i = 0; i < argv.length; i++) {
         const key = argv[i]
         const take = () => argv[++i]
@@ -43,6 +45,7 @@ const parseArgs = (argv) => {
             case "--timeout": args.timeout = Number(take()); break
             case "--uncheck": args.uncheck.push(take()); break
             case "--stepped": args.stepped = true; break
+            case "--skp-units": args.skpUnits = take().split(","); break
             default: throw new Error(`모르는 옵션 ${key}`)
         }
     }
@@ -51,7 +54,7 @@ const parseArgs = (argv) => {
 }
 
 // ---- 내려받기 ----
-const runExport = async ({ dirs: [out], bbox, base, timeout, uncheck, stepped }) => {
+const runExport = async ({ dirs: [out], bbox, base, timeout, uncheck, stepped, skpUnits }) => {
     if (!bbox) throw new Error("--bbox 가 필요합니다")
     const { chromium } = await import("playwright")
     await mkdir(out, { recursive: true })
@@ -115,12 +118,20 @@ const runExport = async ({ dirs: [out], bbox, base, timeout, uncheck, stepped })
     // 건물까지 담기게: 패널 꼬리말 "담는 레이어: 지형 · 건물" 을 기다린다(옛 빌드는 건물을 따로 받아 ready 뒤에 올라온다)
     await page.waitForFunction(() => document.querySelector(".ui-panel-footer")?.textContent?.includes("건물") ?? false, null, { timeout })
     console.log(`건물 준비 ${Date.now() - started} ms`)
+    if (skpUnits) {
+        // SKP 행의 단위 버튼을 눌러 선택 줄을 펼치고 길이·면적·부피를 고른다(값은 src/export/skpUnits.ts 의 id)
+        await page.getByRole("button", { name: /SKP 단위 수정/ }).click()
+        const group = page.getByRole("group", { name: "SKP 단위" })
+        for (const [i, label] of ["길이", "면적", "부피"].entries()) await group.getByLabel(label).selectOption(skpUnits[i])
+        console.log(`SKP 단위: ${await page.getByRole("button", { name: /SKP 단위 수정/ }).textContent()}`)
+    }
     const saved = {}
     for (const [i, kind] of KINDS.entries()) {
         const t0 = Date.now()
         const [download] = await Promise.all([
             page.waitForEvent("download", { timeout }),
-            page.locator(".ui-export-row").nth(i).locator("button").click(),
+            // SKP 행에는 단위 버튼도 있으므로 이름으로 찾는다
+            page.locator(".ui-export-row").nth(i).getByRole("button", { name: "내려받기" }).click(),
         ])
         const file = path.join(out, `export.${kind}`)
         await download.saveAs(file)
@@ -141,7 +152,7 @@ const runExport = async ({ dirs: [out], bbox, base, timeout, uncheck, stepped })
     await writeFile(path.join(out, "export.log"), logs.join("\n"))
     const errors = logs.filter((l) => l.startsWith("[error]"))
     console.log(`콘솔 오류 ${errors.length}개${errors.length ? `: ${errors.slice(0, 3).join(" | ")}` : ""}`)
-    await writeFile(path.join(out, "export.json"), JSON.stringify({ createdAt: new Date().toISOString(), base, bbox, uncheck, stepped, saved, consoleErrors: errors }, null, 2))
+    await writeFile(path.join(out, "export.json"), JSON.stringify({ createdAt: new Date().toISOString(), base, bbox, uncheck, stepped, skpUnits, saved, consoleErrors: errors }, null, 2))
     await browser.close()
 }
 

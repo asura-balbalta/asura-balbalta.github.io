@@ -5,6 +5,7 @@ import { cloneWaterTable, WaterTable, waterTableBuffers } from "../waterTable"
 import type { TinMesh } from "../terrainData"
 import type { TerrainMode } from "../webgpu/terrainRenderer"
 import type { GreenExport, GreenFaceRange } from "./greenExport"
+import type { SkpUnits } from "./skpUnits"
 import { encodeStlHeader } from "./stl"
 import type { StlExportRequest, StlExportResponse } from "./stl.worker"
 
@@ -31,6 +32,8 @@ export type ExportOptions = {
     onProgress?: (ratio: number) => void
     /** 녹지를 담을 때 분류별 이름·색·출처(지형 greenRanges 와 함께). 없으면 지형은 한 재질 */
     green?: GreenExport
+    /** SKP 가 선언하는 표시 단위(길이·면적·부피). SKP 만 쓰고, 없으면 기본값(skpUnits.ts) */
+    skpUnits?: SkpUnits
 }
 
 /** 원본 mesh 는 호출자가 계속 쓰므로 slice() 사본을 만들고, 그 버퍼를 transfer 목록에 모은다 */

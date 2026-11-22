@@ -12,6 +12,7 @@ import type { TinMesh } from "../terrainData"
 import type { TerrainMode } from "../webgpu/terrainRenderer"
 import type { ExportMesh, LayerMeshes } from "./stlClient"
 import { GreenExport, GreenFaceRange, indicesOfRanges, rangesByClass, tagsOfRanges } from "./greenExport"
+import { DEFAULT_SKP_UNITS, skpUnitOptions, SkpUnits } from "./skpUnits"
 import { buildTerrainSlabs, P2, SlabPolygon } from "./terrainSlabs"
 
 /**
@@ -26,6 +27,8 @@ export type SkpExportRequest = {
     step: number
     /** 녹지를 담을 때(지형 greenRanges 와 함께). 지형 그룹(매끈한 면) 또는 판 정의(계단형, 윗면만) 안에 분류별 하위 그룹·재질을 둔다 */
     green?: GreenExport
+    /** 파일이 선언하는 표시 단위(길이·면적·부피). 없으면 기본값(mm · m² · m³). 좌표 환산(INCH_PER_METER)과는 무관하다 */
+    units?: SkpUnits
 }
 
 /** Worker → 메인: 진행률(0 ~ 1), 완료(.skp 파일 바이트, transfer) */
@@ -434,7 +437,7 @@ const addWaterGroups = (builder: Builder, mesh: TinMesh, table: WaterTable, prog
  * 오류는 메인의 worker.onerror 로 전달된다.
  */
 self.onmessage = (e: MessageEvent<SkpExportRequest>) => {
-    const { layers, mode, step, green } = e.data
+    const { layers, mode, step, green, units } = e.data
     const weight = (m: TinMesh | null) => (m ? m.indices.length / 3 : 0)
     const total = Object.values(layers).reduce((sum, m) => sum + weight(m), 0) || 1
     let doneBefore = 0
@@ -451,7 +454,8 @@ self.onmessage = (e: MessageEvent<SkpExportRequest>) => {
         })
     }
 
-    const builder = create()
+    // 표시 단위는 openskp 패치가 스캐폴드의 UnitsOptions 자리에 적는다(patches/openskp+1.3.0.patch)
+    const builder = create({ units: skpUnitOptions(units ?? DEFAULT_SKP_UNITS) })
     // 녹지(매끈한 면은 지형 그룹, 계단형은 판 윗면을 분류로 나눔): openskp 는 재질을 모든 정의·그룹보다 먼저 등록해야 하므로 여기서 분류 재질을 만든다
     const greenRanges = green ? layers.terrain?.greenRanges : undefined
     const greenMaterials = new Map<number, number>()

@@ -6,6 +6,7 @@ import { downloadBlob, exportFileName, ExportKind } from "./download"
 import { exportGlbInWorker } from "./glbClient"
 import { GreenExport, GreenFaceRange, hasGreenFaces, hexToRgb } from "./greenExport"
 import { exportSkpInWorker } from "./skpClient"
+import type { SkpUnits } from "./skpUnits"
 import { STL_HEADER_BYTES, STL_TRIANGLE_BYTES } from "./stl"
 import { ExportOptions, exportStlInWorker, LayerMeshes } from "./stlClient"
 
@@ -62,6 +63,7 @@ const greenSummary = (ranges: GreenFaceRange[]) => {
  * @param options.step stepped 일 때 층 간격(m)
  * @param options.onProgress 진행률(0 ~ 1)
  * @param options.greenColors 녹지를 담을 때 분류 재질 색(지금 색상표의 greenColors, 분류 1 ~ 6 순)
+ * @param options.skpUnits SKP 가 선언하는 표시 단위(내려받기 패널에서 고른 값). SKP 만 쓴다
  * @returns 파일에 담긴 레이어 목록과 완료 안내에 덧붙일 출처 줄(녹지를 담으면 "© OpenStreetMap contributors (ODbL)". STL 처럼 메타가 없는
  *   형식에서는 이 안내가 유일한 출처 표시라 형식과 무관하게 돌려준다). 담을 레이어가 없으면 reject(Error)
  */
@@ -69,7 +71,7 @@ export const runExport = async (
     kind: ExportKind,
     meshes: LayerMeshes,
     layers: LayerStates,
-    options: { mode: TerrainMode; step: number; onProgress?: (ratio: number) => void; greenColors?: string[] },
+    options: { mode: TerrainMode; step: number; onProgress?: (ratio: number) => void; greenColors?: string[]; skpUnits?: SkpUnits },
 ): Promise<{ included: LayerId[]; credits: string[] }> => {
     const included = exportableLayers(meshes, layers)
     if (included.length === 0) throw new Error("내보낼 레이어가 없습니다")
