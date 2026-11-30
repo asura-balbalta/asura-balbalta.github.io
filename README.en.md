@@ -27,7 +27,7 @@ The service itself lives at **<https://asrbbt.world>**. This repository is publi
 | Green areas | OpenStreetMap green tags grouped into 6 classes; terrain faces are split and colored per class |
 | 3D | Custom WebGPU renderer. Pan, orbit, zoom, cascaded shadows, SSAO, procedural sky, outlines. Guidance screen when WebGPU is unavailable |
 | Walk mode | First-person movement, sheet streaming, visible-distance setting (2, 3 or 5 km), memory management (count-capped LRU cache) |
-| Export | STL, SKP (openskp + patch), 3DM (rhino3dm), GLB. Stacked-slab terrain, one group/solid/node per building, roads, water and green areas included (forest excluded), attribution metadata |
+| Export | STL, SKP (openskp + patch), 3DM (rhino3dm), GLB. Stacked-slab terrain, one group/solid/node per building, roads, water and green areas included (forest excluded), attribution metadata. SKP display units for length, area and volume are selectable (default mm, m², m³) |
 | UI | Fluent UI controls, mobile layout, liquid glass (Chromium) |
 
 ## Requirements
